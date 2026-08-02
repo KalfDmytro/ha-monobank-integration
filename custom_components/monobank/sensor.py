@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
@@ -16,7 +18,7 @@ from . import MonobankConfigEntry
 from .api import Account
 from .const import DOMAIN, MANUFACTURER
 from .coordinator import MonobankCoordinator
-from .util import currency_alpha, minor_to_major, own_funds_minor
+from .util import account_label, currency_alpha, minor_to_major, own_funds_minor
 
 
 async def async_setup_entry(
@@ -54,7 +56,7 @@ class MonobankAccountSensor(CoordinatorEntity[MonobankCoordinator], SensorEntity
             identifiers={(DOMAIN, account_id)},
             manufacturer=MANUFACTURER,
             name=self._device_name(account),
-            model=account.type if account else None,
+            model=account.type.title() if account else None,
         )
 
     @property
@@ -69,7 +71,7 @@ class MonobankAccountSensor(CoordinatorEntity[MonobankCoordinator], SensorEntity
     def _device_name(account: Account | None) -> str:
         if account is None:
             return "Monobank account"
-        return f"Monobank {account.type} {currency_alpha(account.currency_code)}"
+        return account_label(account.type, account.masked_pans)
 
     @property
     def native_unit_of_measurement(self) -> str | None:
@@ -95,6 +97,24 @@ class MonobankBalanceSensor(MonobankAccountSensor):
         if account is None:
             return None
         return minor_to_major(account.balance)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Expose descriptive Account metadata as state attributes.
+
+        These make the card identifiable and templatable without extra sensor
+        entities: the account ``type``, its ``cashback_type``, the ``iban``, and
+        the list of ``masked_pan`` values (an Account may back several cards).
+        """
+        account = self._account
+        if account is None:
+            return None
+        return {
+            "type": account.type,
+            "cashback_type": account.cashback_type,
+            "iban": account.iban,
+            "masked_pan": account.masked_pans,
+        }
 
 
 class MonobankOwnFundsSensor(MonobankAccountSensor):
