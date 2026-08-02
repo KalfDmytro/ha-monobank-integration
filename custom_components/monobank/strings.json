@@ -21,6 +21,12 @@
     "sensor": {
       "balance": {
         "name": "Balance"
+      },
+      "own_funds": {
+        "name": "Own funds"
+      },
+      "credit_limit": {
+        "name": "Credit limit"
       }
     }
   }
