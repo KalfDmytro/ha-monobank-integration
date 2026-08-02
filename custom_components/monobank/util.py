@@ -37,3 +37,17 @@ def currency_alpha(currency_code: int) -> str:
     currency never breaks entity creation.
     """
     return CURRENCY_CODES.get(currency_code, str(currency_code))
+
+
+def account_label(account_type: str, masked_pans: list[str]) -> str:
+    """Build a human-recognisable label for an Account device.
+
+    Combines the title-cased account ``type`` with its primary masked card
+    (the first entry of ``masked_pans``), e.g. ``"Black · 537541******1234"``.
+    Falls back to just the title-cased type when the Account has no cards, so a
+    card-less account (e.g. an FOP account) still gets a readable label.
+    """
+    label = account_type.title()
+    if masked_pans:
+        label = f"{label} · {masked_pans[0]}"
+    return label

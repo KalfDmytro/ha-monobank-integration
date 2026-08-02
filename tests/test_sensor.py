@@ -128,6 +128,40 @@ async def test_credit_limit_values_and_currency(
     assert usd.attributes["unit_of_measurement"] == "USD"
 
 
+async def test_balance_exposes_account_metadata_attributes(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    client_info_payload: dict[str, Any],
+) -> None:
+    """The Balance sensor carries descriptive Account metadata as attributes."""
+    await _setup(hass, aioclient_mock, client_info_payload)
+    ent_reg = er.async_get(hass)
+
+    uah_id = ent_reg.async_get_entity_id("sensor", DOMAIN, "abc123_acc-uah_balance")
+    assert uah_id
+
+    uah = hass.states.get(uah_id)
+    assert uah.attributes["type"] == "black"
+    assert uah.attributes["cashback_type"] == "UAH"
+    assert uah.attributes["iban"] == "UA000000000000000000000000001"
+    assert uah.attributes["masked_pan"] == ["537541******1234"]
+
+
+async def test_device_name_reflects_type_and_masked_card(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    client_info_payload: dict[str, Any],
+) -> None:
+    """The Account device is labelled by its type and primary masked card."""
+    entry = await _setup(hass, aioclient_mock, client_info_payload)
+    dev_reg = dr.async_get(hass)
+
+    device = dev_reg.async_get_device(identifiers={(DOMAIN, "acc-uah")})
+    assert device is not None
+    assert device.name == "Black · 537541******1234"
+    assert device.model == "Black"
+
+
 async def test_own_funds_reads_negative_when_credit_in_use(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,

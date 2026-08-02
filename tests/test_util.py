@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from custom_components.monobank.util import (
+    account_label,
     currency_alpha,
     minor_to_major,
     own_funds_minor,
@@ -49,3 +50,18 @@ def test_own_funds_minor(balance: int, credit_limit: int, expected: int) -> None
 )
 def test_currency_alpha(code: int, expected: str) -> None:
     assert currency_alpha(code) == expected
+
+
+@pytest.mark.parametrize(
+    ("account_type", "masked_pans", "expected"),
+    [
+        ("black", ["537541******1234"], "Black · 537541******1234"),
+        # multi-card account: only the primary (first) card is shown
+        ("white", ["537541******1234", "537541******5678"], "White · 537541******1234"),
+        ("fop", [], "Fop"),  # card-less account falls back to the type alone
+    ],
+)
+def test_account_label(
+    account_type: str, masked_pans: list[str], expected: str
+) -> None:
+    assert account_label(account_type, masked_pans) == expected
