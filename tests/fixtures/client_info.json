@@ -1,0 +1,31 @@
+{
+  "clientId": "abc123",
+  "name": "Dmytro K.",
+  "webHookUrl": "",
+  "permissions": "sf",
+  "accounts": [
+    {
+      "id": "acc-uah",
+      "sendId": "send-uah",
+      "balance": 2300000,
+      "creditLimit": 2000000,
+      "type": "black",
+      "currencyCode": 980,
+      "cashbackType": "UAH",
+      "maskedPan": ["537541******1234"],
+      "iban": "UA000000000000000000000000001"
+    },
+    {
+      "id": "acc-usd",
+      "sendId": "send-usd",
+      "balance": 15000,
+      "creditLimit": 0,
+      "type": "black",
+      "currencyCode": 840,
+      "cashbackType": "None",
+      "maskedPan": ["537541******5678"],
+      "iban": "UA000000000000000000000000002"
+    }
+  ],
+  "jars": []
+}

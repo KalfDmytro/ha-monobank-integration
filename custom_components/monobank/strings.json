@@ -1,0 +1,27 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Enter your Monobank personal token. Get it from the Monobank mobile app via https://api.monobank.ua/.",
+        "data": {
+          "token": "Token"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid token.",
+      "rate_limited": "Monobank is rate-limiting requests. Wait about a minute and try again.",
+      "cannot_connect": "Failed to connect to Monobank."
+    },
+    "abort": {
+      "already_configured": "This Monobank profile is already configured."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "balance": {
+        "name": "Balance"
+      }
+    }
+  }
+}

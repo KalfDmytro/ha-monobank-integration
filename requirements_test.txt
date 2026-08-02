@@ -1,0 +1,4 @@
+# Test harness for the Home Assistant custom integration.
+# Pin to the pytest-homeassistant-custom-component release matching your
+# target Home Assistant version (see its changelog for the mapping).
+pytest-homeassistant-custom-component>=0.13.0

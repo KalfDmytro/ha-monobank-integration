@@ -1,0 +1,12 @@
+{
+  "domain": "monobank",
+  "name": "Monobank",
+  "codeowners": ["@KalfDmytro"],
+  "config_flow": true,
+  "documentation": "https://github.com/KalfDmytro/ha-monobank-integration",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/KalfDmytro/ha-monobank-integration/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
