@@ -6,15 +6,23 @@
         "data": {
           "token": "Token"
         }
+      },
+      "reauth_confirm": {
+        "description": "Your Monobank token was revoked. Enter a fresh personal token for the same profile to resume updates. Get it from the Monobank mobile app via https://api.monobank.ua/.",
+        "data": {
+          "token": "Token"
+        }
       }
     },
     "error": {
       "invalid_auth": "Invalid token.",
       "rate_limited": "Monobank is rate-limiting requests. Wait about a minute and try again.",
-      "cannot_connect": "Failed to connect to Monobank."
+      "cannot_connect": "Failed to connect to Monobank.",
+      "wrong_account": "That token belongs to a different Monobank profile. Enter a token for the profile you are re-authenticating."
     },
     "abort": {
-      "already_configured": "This Monobank profile is already configured."
+      "already_configured": "This Monobank profile is already configured.",
+      "reauth_successful": "Your Monobank token was updated and the integration reloaded."
     }
   },
   "options": {

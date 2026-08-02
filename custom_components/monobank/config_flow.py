@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 import voluptuous as vol
@@ -26,6 +27,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .api import (
+    ClientInfo,
     MonobankApiClient,
     MonobankApiError,
     MonobankAuthError,
@@ -61,9 +63,8 @@ class MonobankConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             token = user_input[CONF_TOKEN]
-            client = MonobankApiClient(async_get_clientsession(self.hass), token)
             try:
-                info = await client.async_get_client_info()
+                info = await self._async_validate_token(token)
             except MonobankAuthError:
                 errors["base"] = "invalid_auth"
             except MonobankRateLimitError:
@@ -83,6 +84,53 @@ class MonobankConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=STEP_USER_DATA_SCHEMA,
             errors=errors,
         )
+
+    async def async_step_reauth(
+        self, entry_data: Mapping[str, Any]
+    ) -> ConfigFlowResult:
+        """Handle reauth triggered by a revoked token during updates."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Prompt for a fresh token and update the existing entry in place."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            token = user_input[CONF_TOKEN]
+            try:
+                info = await self._async_validate_token(token)
+            except MonobankAuthError:
+                errors["base"] = "invalid_auth"
+            except MonobankRateLimitError:
+                errors["base"] = "rate_limited"
+            except MonobankApiError:
+                errors["base"] = "cannot_connect"
+            else:
+                reauth_entry = self._get_reauth_entry()
+                # A fresh token must belong to the SAME profile; a token for a
+                # different account would silently rewire this entry's identity.
+                if info.client_id != reauth_entry.unique_id:
+                    errors["base"] = "wrong_account"
+                else:
+                    return self.async_update_reload_and_abort(
+                        reauth_entry, data={CONF_TOKEN: token}
+                    )
+
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=STEP_USER_DATA_SCHEMA,
+            errors=errors,
+        )
+
+    async def _async_validate_token(self, token: str) -> ClientInfo:
+        """Validate a token against /client-info, returning the profile info.
+
+        Raises the same ``MonobankApiError`` subclasses as the API client so
+        callers can map them to identical form errors.
+        """
+        client = MonobankApiClient(async_get_clientsession(self.hass), token)
+        return await client.async_get_client_info()
 
 
 class MonobankOptionsFlow(OptionsFlow):
