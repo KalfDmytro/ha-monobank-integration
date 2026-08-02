@@ -3,19 +3,20 @@
 from __future__ import annotations
 
 import logging
+from datetime import datetime
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
 
 from .api import (
     ClientInfo,
     MonobankApiClient,
     MonobankApiError,
     MonobankAuthError,
-    MonobankRateLimitError,
 )
-from .const import DEFAULT_SCAN_INTERVAL, DOMAIN
+from .const import DEFAULT_SCAN_INTERVAL, DOMAIN, MIN_SCAN_INTERVAL_SECONDS
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -37,16 +38,50 @@ class MonobankCoordinator(DataUpdateCoordinator[ClientInfo]):
             config_entry=entry,
         )
         self.client = client
+        # Timestamp of the last SUCCESSFUL fetch, used to coalesce manual
+        # refreshes inside Monobank's 60-second rate-limit window.
+        self._last_success: datetime | None = None
 
     async def _async_update_data(self) -> ClientInfo:
-        """Fetch the latest client info, translating API errors for HA."""
+        """Fetch the latest client info, translating API errors for HA.
+
+        Rate-limit and network errors are treated as transient: if we already
+        hold data we keep serving it (so sensors retain their last known values
+        instead of flipping to unavailable on a single blip). A rejected token
+        is fatal and surfaces as an update failure.
+        """
         try:
-            return await self.client.async_get_client_info()
+            data = await self.client.async_get_client_info()
         except MonobankAuthError as err:
             # Reauth handling arrives in a later slice; for now surface as a
             # normal update failure rather than silently spinning.
             raise UpdateFailed(f"Monobank token rejected: {err}") from err
-        except MonobankRateLimitError as err:
-            raise UpdateFailed(f"Monobank rate limit hit: {err}") from err
         except MonobankApiError as err:
+            # Covers rate-limit (429) and network/timeout errors alike.
+            if self.data is not None:
+                _LOGGER.debug(
+                    "Transient Monobank error, keeping last known data: %s", err
+                )
+                return self.data
             raise UpdateFailed(f"Error talking to Monobank: {err}") from err
+
+        self._last_success = dt_util.utcnow()
+        return data
+
+    async def async_manual_refresh(self) -> None:
+        """Refresh on demand, coalescing calls within the rate-limit window.
+
+        A manual refresh landing within ``MIN_SCAN_INTERVAL_SECONDS`` of the
+        last successful fetch serves the already-current cached data instead of
+        firing a request that Monobank would reject with HTTP 429. The button is
+        therefore always responsive and can never cause a rate-limit error.
+        """
+        if self._last_success is not None:
+            elapsed = (dt_util.utcnow() - self._last_success).total_seconds()
+            if elapsed < MIN_SCAN_INTERVAL_SECONDS:
+                _LOGGER.debug(
+                    "Coalescing manual refresh: %.0fs since last success", elapsed
+                )
+                return
+
+        await self.async_refresh()
