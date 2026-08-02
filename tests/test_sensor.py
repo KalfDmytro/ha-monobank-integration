@@ -41,14 +41,19 @@ async def test_one_device_per_account(
     aioclient_mock: AiohttpClientMocker,
     client_info_payload: dict[str, Any],
 ) -> None:
-    """Each account becomes exactly one device."""
+    """Each account becomes exactly one device.
+
+    A profile-level device (keyed by client id) also exists to host the
+    per-Profile Refresh button; the per-account devices are asserted here.
+    """
     entry = await _setup(hass, aioclient_mock, client_info_payload)
 
     devices = dr.async_entries_for_config_entry(
         dr.async_get(hass), entry.entry_id
     )
     identifiers = {next(iter(d.identifiers)) for d in devices}
-    assert identifiers == {(DOMAIN, "acc-uah"), (DOMAIN, "acc-usd")}
+    account_identifiers = {i for i in identifiers if i != (DOMAIN, "abc123")}
+    assert account_identifiers == {(DOMAIN, "acc-uah"), (DOMAIN, "acc-usd")}
 
 
 async def test_balance_values_and_currency(
