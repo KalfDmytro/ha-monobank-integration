@@ -1,0 +1,28 @@
+"""Pure helpers for the Monobank integration.
+
+Deliberately free of any Home Assistant imports so the money math and currency
+mapping can be unit-tested in isolation (the secondary test seam).
+"""
+
+from __future__ import annotations
+
+from .const import CURRENCY_CODES
+
+
+def minor_to_major(minor_units: int) -> float:
+    """Convert a Monobank amount in minor units (kopiykas) to major units.
+
+    Monobank returns balance/creditLimit as integers in the currency's minor
+    unit; dividing by 100 yields the human-readable amount. Negative values
+    (e.g. own funds when credit is in use) pass through unchanged in sign.
+    """
+    return round(minor_units / 100, 2)
+
+
+def currency_alpha(currency_code: int) -> str:
+    """Map an ISO 4217 numeric currency code to its alpha code.
+
+    Falls back to the numeric code as a string when unknown, so an unexpected
+    currency never breaks entity creation.
+    """
+    return CURRENCY_CODES.get(currency_code, str(currency_code))
