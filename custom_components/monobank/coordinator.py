@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -16,9 +16,26 @@ from .api import (
     MonobankApiError,
     MonobankAuthError,
 )
-from .const import DEFAULT_SCAN_INTERVAL, DOMAIN, MIN_SCAN_INTERVAL_SECONDS
+from .const import (
+    CONF_SCAN_INTERVAL,
+    DEFAULT_SCAN_INTERVAL_SECONDS,
+    DOMAIN,
+    MIN_SCAN_INTERVAL_SECONDS,
+)
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _resolve_update_interval(entry: ConfigEntry) -> timedelta:
+    """Return the configured poll interval, floored at the rate-limit minimum.
+
+    Reads ``CONF_SCAN_INTERVAL`` from the entry options (falling back to the
+    3600s default) and clamps it to at least ``MIN_SCAN_INTERVAL_SECONDS`` so a
+    user can never configure an interval Monobank would rate-limit.
+    """
+    seconds = entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL_SECONDS)
+    seconds = max(int(seconds), MIN_SCAN_INTERVAL_SECONDS)
+    return timedelta(seconds=seconds)
 
 
 class MonobankCoordinator(DataUpdateCoordinator[ClientInfo]):
@@ -34,7 +51,7 @@ class MonobankCoordinator(DataUpdateCoordinator[ClientInfo]):
             hass,
             _LOGGER,
             name=DOMAIN,
-            update_interval=DEFAULT_SCAN_INTERVAL,
+            update_interval=_resolve_update_interval(entry),
             config_entry=entry,
         )
         self.client = client

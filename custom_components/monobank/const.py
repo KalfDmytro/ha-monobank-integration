@@ -13,7 +13,12 @@ CLIENT_INFO_PATH: Final = "/personal/client-info"
 
 # Monobank rate-limits /personal/client-info to one call per 60 seconds.
 DEFAULT_SCAN_INTERVAL: Final = timedelta(hours=1)
+DEFAULT_SCAN_INTERVAL_SECONDS: Final = 3600
 MIN_SCAN_INTERVAL_SECONDS: Final = 60
+
+# Options-flow keys.
+CONF_SCAN_INTERVAL: Final = "scan_interval"
+CONF_ENABLED_ACCOUNTS: Final = "enabled_accounts"
 
 # ISO 4217 numeric -> alpha, for the currencies Monobank accounts use.
 CURRENCY_CODES: Final[dict[int, str]] = {

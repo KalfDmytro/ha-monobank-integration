@@ -17,6 +17,24 @@
       "already_configured": "This Monobank profile is already configured."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "description": "Choose how often to poll Monobank and which accounts to show. Changes reload the integration.",
+        "data": {
+          "scan_interval": "Refresh interval (seconds)",
+          "enabled_accounts": "Accounts to show"
+        },
+        "data_description": {
+          "scan_interval": "How often to refresh balances. Minimum 60 seconds (Monobank's rate limit).",
+          "enabled_accounts": "Unticked accounts are hidden and get no entities."
+        }
+      }
+    },
+    "error": {
+      "interval_too_low": "The refresh interval must be at least 60 seconds."
+    }
+  },
   "entity": {
     "button": {
       "refresh": {
