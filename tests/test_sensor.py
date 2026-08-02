@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 from typing import Any
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -71,3 +72,83 @@ async def test_balance_values_and_currency(
     usd = hass.states.get(usd_id)
     assert float(usd.state) == 150.00
     assert usd.attributes["unit_of_measurement"] == "USD"
+
+
+async def test_own_funds_values_and_currency(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    client_info_payload: dict[str, Any],
+) -> None:
+    """Own funds is balance minus credit limit, in the account currency."""
+    await _setup(hass, aioclient_mock, client_info_payload)
+    ent_reg = er.async_get(hass)
+
+    uah_id = ent_reg.async_get_entity_id(
+        "sensor", DOMAIN, "abc123_acc-uah_own_funds"
+    )
+    usd_id = ent_reg.async_get_entity_id(
+        "sensor", DOMAIN, "abc123_acc-usd_own_funds"
+    )
+    assert uah_id and usd_id
+
+    # 2300000 - 2000000 = 300000 minor units -> 3000.00 UAH
+    uah = hass.states.get(uah_id)
+    assert float(uah.state) == 3000.00
+    assert uah.attributes["unit_of_measurement"] == "UAH"
+
+    # 15000 - 0 = 15000 minor units -> 150.00 USD (equals balance, no credit)
+    usd = hass.states.get(usd_id)
+    assert float(usd.state) == 150.00
+    assert usd.attributes["unit_of_measurement"] == "USD"
+
+
+async def test_credit_limit_values_and_currency(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    client_info_payload: dict[str, Any],
+) -> None:
+    """Each account exposes its credit limit, in the account currency."""
+    await _setup(hass, aioclient_mock, client_info_payload)
+    ent_reg = er.async_get(hass)
+
+    uah_id = ent_reg.async_get_entity_id(
+        "sensor", DOMAIN, "abc123_acc-uah_credit_limit"
+    )
+    usd_id = ent_reg.async_get_entity_id(
+        "sensor", DOMAIN, "abc123_acc-usd_credit_limit"
+    )
+    assert uah_id and usd_id
+
+    uah = hass.states.get(uah_id)
+    assert float(uah.state) == 20000.00
+    assert uah.attributes["unit_of_measurement"] == "UAH"
+
+    usd = hass.states.get(usd_id)
+    assert float(usd.state) == 0.00
+    assert usd.attributes["unit_of_measurement"] == "USD"
+
+
+async def test_own_funds_reads_negative_when_credit_in_use(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    client_info_payload: dict[str, Any],
+) -> None:
+    """Own funds is not clamped: it goes negative when credit is spent."""
+    # Copy the fixture and drive the UAH account into its credit line
+    # (creditLimit > balance) without mutating the shared fixture.
+    payload = copy.deepcopy(client_info_payload)
+    payload["accounts"][0]["balance"] = 500000
+    payload["accounts"][0]["creditLimit"] = 2000000
+
+    await _setup(hass, aioclient_mock, payload)
+    ent_reg = er.async_get(hass)
+
+    uah_id = ent_reg.async_get_entity_id(
+        "sensor", DOMAIN, "abc123_acc-uah_own_funds"
+    )
+    assert uah_id
+
+    # 500000 - 2000000 = -1500000 minor units -> -15000.00 UAH
+    uah = hass.states.get(uah_id)
+    assert float(uah.state) == -15000.00
+    assert uah.attributes["unit_of_measurement"] == "UAH"

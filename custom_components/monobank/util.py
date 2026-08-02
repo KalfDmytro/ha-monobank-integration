@@ -19,6 +19,17 @@ def minor_to_major(minor_units: int) -> float:
     return round(minor_units / 100, 2)
 
 
+def own_funds_minor(balance: int, credit_limit: int) -> int:
+    """Return an Account's own funds in minor units (kopiykas).
+
+    Own funds is ``balance - credit_limit``: the part of the balance that is
+    the customer's own money rather than borrowed credit. The result is *not*
+    clamped at zero, so it reads negative when credit is in use; for a
+    non-credit account (``credit_limit == 0``) it equals the balance.
+    """
+    return balance - credit_limit
+
+
 def currency_alpha(currency_code: int) -> str:
     """Map an ISO 4217 numeric currency code to its alpha code.
 
