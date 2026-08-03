@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="icons/icon.png" alt="Monobank integration icon" width="128" height="128">
+</p>
+
 # Monobank — Home Assistant integration
 
 A Home Assistant custom integration that shows your [Monobank](https://monobank.ua/)
@@ -6,6 +10,11 @@ use them in automations. Read-only — it never moves money.
 
 The UI (config, options, and reauth flows, plus entity names) is localized in
 **English and Ukrainian**.
+
+> **Unofficial.** This is a community project and is **not affiliated with,
+> endorsed by, or supported by** monobank / Universal Bank JSC. "monobank" is a
+> trademark of its respective owner; it is used here only to identify the service
+> this integration works with.
 
 ## What you get
 
