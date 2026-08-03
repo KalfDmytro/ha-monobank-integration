@@ -16,7 +16,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import MonobankConfigEntry
 from .api import Account
-from .const import DOMAIN, MANUFACTURER
+from .const import CONF_ENABLED_ACCOUNTS, DOMAIN, MANUFACTURER
 from .coordinator import MonobankCoordinator
 from .util import account_label, currency_alpha, minor_to_major, own_funds_minor
 
@@ -26,10 +26,18 @@ async def async_setup_entry(
     entry: MonobankConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up the Balance, Own funds and Credit limit sensors per Account."""
+    """Set up the Balance, Own funds and Credit limit sensors per Account.
+
+    Accounts hidden via the options-flow account picker get no entities. An
+    unset or empty ``CONF_ENABLED_ACCOUNTS`` option means "all enabled", so a
+    freshly added integration exposes every account by default.
+    """
     coordinator = entry.runtime_data
+    enabled = entry.options.get(CONF_ENABLED_ACCOUNTS)
     entities: list[MonobankAccountSensor] = []
     for account in coordinator.data.accounts:
+        if enabled and account.id not in enabled:
+            continue
         entities.append(MonobankBalanceSensor(coordinator, account.id))
         entities.append(MonobankOwnFundsSensor(coordinator, account.id))
         entities.append(MonobankCreditLimitSensor(coordinator, account.id))

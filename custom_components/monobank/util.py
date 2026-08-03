@@ -51,3 +51,19 @@ def account_label(account_type: str, masked_pans: list[str]) -> str:
     if masked_pans:
         label = f"{label} · {masked_pans[0]}"
     return label
+
+
+def account_picker_label(
+    account_type: str, currency_code: int, masked_pans: list[str]
+) -> str:
+    """Build a label for the options-flow Account picker.
+
+    Extends :func:`account_label` with the currency alpha code so a user can
+    tell same-type accounts apart at a glance, e.g.
+    ``"Black · UAH · 537541******1234"``. A card-less account still reads as
+    ``"Black · UAH"``.
+    """
+    label = f"{account_type.title()} · {currency_alpha(currency_code)}"
+    if masked_pans:
+        label = f"{label} · {masked_pans[0]}"
+    return label

@@ -16,6 +16,7 @@ from homeassistant.helpers import entity_registry as er
 from custom_components.monobank.const import (
     API_BASE_URL,
     CLIENT_INFO_PATH,
+    CONF_ENABLED_ACCOUNTS,
     DOMAIN,
 )
 
@@ -26,10 +27,14 @@ async def _setup(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
     payload: dict[str, Any],
+    options: dict[str, Any] | None = None,
 ) -> MockConfigEntry:
     aioclient_mock.get(CLIENT_INFO_URL, json=payload)
     entry = MockConfigEntry(
-        domain=DOMAIN, unique_id="abc123", data={CONF_TOKEN: "valid-token"}
+        domain=DOMAIN,
+        unique_id="abc123",
+        data={CONF_TOKEN: "valid-token"},
+        options=options or {},
     )
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
@@ -191,3 +196,33 @@ async def test_own_funds_reads_negative_when_credit_in_use(
     uah = hass.states.get(uah_id)
     assert float(uah.state) == -15000.00
     assert uah.attributes["unit_of_measurement"] == "UAH"
+
+
+async def test_hidden_account_has_no_entities_or_device(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    client_info_payload: dict[str, Any],
+) -> None:
+    """An account excluded by the picker produces no entities and no device."""
+    entry = await _setup(
+        hass,
+        aioclient_mock,
+        client_info_payload,
+        options={CONF_ENABLED_ACCOUNTS: ["acc-uah"]},
+    )
+    ent_reg = er.async_get(hass)
+    dev_reg = dr.async_get(hass)
+
+    # The enabled account keeps its sensors.
+    assert ent_reg.async_get_entity_id("sensor", DOMAIN, "abc123_acc-uah_balance")
+
+    # The hidden account has no sensors of any kind.
+    for suffix in ("balance", "own_funds", "credit_limit"):
+        assert (
+            ent_reg.async_get_entity_id("sensor", DOMAIN, f"abc123_acc-usd_{suffix}")
+            is None
+        )
+
+    # ...and no device.
+    assert dev_reg.async_get_device(identifiers={(DOMAIN, "acc-usd")}) is None
+    assert dev_reg.async_get_device(identifiers={(DOMAIN, "acc-uah")}) is not None
