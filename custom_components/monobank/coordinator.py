@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -65,14 +66,15 @@ class MonobankCoordinator(DataUpdateCoordinator[ClientInfo]):
         Rate-limit and network errors are treated as transient: if we already
         hold data we keep serving it (so sensors retain their last known values
         instead of flipping to unavailable on a single blip). A rejected token
-        is fatal and surfaces as an update failure.
+        means it was revoked in the Monobank app, so we raise the reauth
+        condition to prompt the user for a fresh one.
         """
         try:
             data = await self.client.async_get_client_info()
         except MonobankAuthError as err:
-            # Reauth handling arrives in a later slice; for now surface as a
-            # normal update failure rather than silently spinning.
-            raise UpdateFailed(f"Monobank token rejected: {err}") from err
+            # A revoked token can only be replaced by the user; raising this
+            # starts Home Assistant's reauth flow against the existing entry.
+            raise ConfigEntryAuthFailed(f"Monobank token rejected: {err}") from err
         except MonobankApiError as err:
             # Covers rate-limit (429) and network/timeout errors alike.
             if self.data is not None:
